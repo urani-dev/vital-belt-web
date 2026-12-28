@@ -76,14 +76,15 @@ export function ThresholdSettingsPage() {
   const saved = useThresholds();
   const user = useAuth((s) => s.user);
   const [draft, setDraft] = useState<ThresholdConfig>(() => structuredClone(saved.config));
-  const [toast, setToast] = useState(false);
+  /** Lần lưu gần nhất đang hiện thông báo; mỗi lần lưu một giá trị mới để đếm lại từ đầu. */
+  const [toast, setToast] = useState<{ savedAt: number } | null>(null);
   const errors = validateThresholds(draft);
   const hasErrors = Object.keys(errors).length > 0;
   const dirty = JSON.stringify(draft) !== JSON.stringify(saved.config);
 
   useEffect(() => {
     if (!toast) return;
-    const timer = window.setTimeout(() => setToast(false), TOAST_MS);
+    const timer = window.setTimeout(() => setToast(null), TOAST_MS);
     return () => window.clearTimeout(timer);
   }, [toast]);
 
@@ -101,7 +102,7 @@ export function ThresholdSettingsPage() {
   const save = () => {
     if (hasErrors) return;
     saved.save(draft, user?.email ?? t.settings.admin);
-    setToast(true);
+    setToast({ savedAt: Date.now() });
   };
 
   const sides = (rule: MetricRule): Side[] =>

@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { gpsText, postureLabel, relativeTime } from "../domain/labels";
 import { AREAS, OPERATION } from "../data/mockData";
 import { toLang } from "../store/lang";
@@ -37,6 +37,13 @@ describe("dictionaries", () => {
     const english = new Map(texts(en));
     const missing = texts(ja).filter(([path, text]) => ["X1", "X2"].some((x) => text.includes(x) && !english.get(path)?.includes(x)));
     expect(missing).toEqual([]);
+  });
+
+  it("en names each alert level the same way everywhere", () => {
+    expect([en.kpi.caution.title, en.level.caution]).toEqual([en.category.caution, en.category.caution]);
+    expect([en.kpi.priority.title, en.level.priority, en.ui.priorityTag]).toEqual(Array(3).fill(en.category.priority));
+    // "Check" từng là tên mức 要確認; còn sót trong câu của trang ngưỡng là hai màn gọi khác nhau.
+    expect(texts(en.settings).filter(([, text]) => /\bCheck\b/.test(text))).toEqual([]);
   });
 
   it("formats dates per language", () => {
@@ -82,5 +89,42 @@ describe("stored language", () => {
     expect(toLang("ja")).toBe("ja");
     expect(toLang(undefined)).toBe("ja");
     expect(toLang("vi")).toBe("ja");
+  });
+});
+
+describe("language kept across reloads", () => {
+  let saved: Map<string, string>;
+
+  /** Nạp lại module store = tải lại trang; dữ liệu trong `saved` còn nguyên. */
+  async function reload() {
+    vi.resetModules();
+    return (await import("../store/lang")).useLang;
+  }
+
+  beforeEach(() => {
+    saved = new Map();
+    vi.stubGlobal("window", {
+      localStorage: {
+        getItem: (key: string) => saved.get(key) ?? null,
+        setItem: (key: string, value: string) => void saved.set(key, value),
+        removeItem: (key: string) => void saved.delete(key),
+      },
+    });
+  });
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.resetModules();
+  });
+
+  it("starts in Japanese, then restores the chosen language", async () => {
+    const first = await reload();
+    expect(first.getState().lang).toBe("ja");
+    first.getState().setLang("en");
+    expect((await reload()).getState().lang).toBe("en");
+  });
+
+  it("falls back to Japanese when the stored language is unknown", async () => {
+    saved.set("vb-lang", JSON.stringify({ state: { lang: "vi" }, version: 0 }));
+    expect((await reload()).getState().lang).toBe("ja");
   });
 });

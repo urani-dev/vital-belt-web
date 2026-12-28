@@ -19,12 +19,17 @@ interface Props {
 export function PriorityBanner({ rows, areas, now, detectedAt }: Props) {
   const t = useT();
   const select = useUi((s) => s.selectMember);
+  const expandPanel = useUi((s) => s.expandPanel);
   const priority = rows.filter((r) => r.category === "priority");
   if (priority.length === 0) return null;
 
   const openSupport = (id: string) => {
     select(id);
-    document.getElementById(SUPPORT_ANCHOR_ID)?.scrollIntoView({ behavior: "smooth", block: "start" });
+    expandPanel("support");
+    // Đợi khung mở xong rồi mới cuộn, nếu không trang còn ngắn và dừng sai chỗ.
+    requestAnimationFrame(() => {
+      document.getElementById(SUPPORT_ANCHOR_ID)?.scrollIntoView({ behavior: "smooth", block: "start" });
+    });
   };
 
   return (

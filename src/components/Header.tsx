@@ -41,8 +41,8 @@ export function Header({ operation, feed, now }: { operation: Operation; feed: F
             <span className="text-lg font-bold tabular-nums">{formatTime(now)}</span>
           </div>
           <p className="text-[11px] text-muted">
-            {t.header.temperature} <b className="text-ink">{operation.weather.temperature.toFixed(1)}</b> °C　{t.header.humidity}{" "}
-            <b className="text-ink">{Math.round(operation.weather.humidity)}</b> %　{t.header.weather}{" "}
+            {t.header.temperature} <b className="text-ink">{operation.weather.temperature.toFixed(1)}</b> °C{t.app.gap}{t.header.humidity}{" "}
+            <b className="text-ink">{Math.round(operation.weather.humidity)}</b> %{t.app.gap}{t.header.weather}{" "}
             <b className="text-ink">{t.weather[operation.weather.condition]}</b>
           </p>
         </div>

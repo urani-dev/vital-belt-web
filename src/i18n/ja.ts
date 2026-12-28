@@ -1,5 +1,21 @@
 const WEEKDAYS = ["日", "月", "火", "水", "木", "金", "土"]; // CN, T2 … T7
 
+/** Tên khai báo một chỗ, dùng lại ở nhiều màn. */
+const LEVEL = {
+  caution: "要確認", // Cần kiểm tra
+  priority: "優先確認", // Ưu tiên kiểm tra
+};
+const METRIC = {
+  overall: "総合コンディション", // Thể trạng tổng hợp
+  heartBeat: "脈拍", // Mạch
+  breath: "呼吸", // Hô hấp
+  fatigue: "疲労度", // Độ mệt mỏi
+  drowsiness: "眠気度", // Độ buồn ngủ
+  stress: "ストレス度", // Độ căng thẳng
+  envRisk: "環境リスク", // Rủi ro môi trường
+  heatRisk: "熱中危険度", // Nguy cơ sốc nhiệt
+};
+
 /**
  * Từ điển tiếng Nhật — bản gốc theo design. Kiểu `Dictionary` suy ra từ file này,
  * nên en.ts thiếu khóa nào là typecheck báo lỗi. Nghĩa tiếng Việt ở comment.
@@ -10,29 +26,27 @@ export const ja = {
     subtitle: "管理者ビュー",
     language: "言語", // Ngôn ngữ
     separator: "・", // Dấu nối giữa hai thông tin trên cùng dòng
+    gap: "　", // Khoảng cách rộng giữa hai cụm thông tin
     loading: "読み込み中…", // Đang tải
     loadingData: "データを読み込み中…", // Đang tải dữ liệu
     disclaimer: "画面・数値・コメントは表示例です。各指数の算出方法はエビデンスを用いた独自の評価となります。", // Số liệu là ví dụ hiển thị
   },
 
   category: {
-    priority: "優先確認", // Ưu tiên kiểm tra
+    priority: LEVEL.priority,
     caution: "要注意", // Cần chú ý
     normal: "安定", // Ổn định
   },
   /** Mức cảnh báo trên trang ngưỡng (F13) — tiếng Nhật gọi caution là 要確認, khác badge 要注意. */
-  level: {
-    caution: "要確認", // Cần kiểm tra
-    priority: "優先確認",
-  },
+  level: LEVEL,
   /** KPI dùng bộ label riêng theo design (ADMIN-SPEC F2). */
   kpi: {
     measuring: "計測中", // Đang đo
     connected: "全デバイス接続", // Mọi thiết bị đang kết nối
     stopped: "更新停止中", // Dữ liệu ngừng cập nhật
     unit: (_count: number) => "名", // người
-    priority: { title: "優先確認", note: "状態を先に確認" }, // Kiểm tra trước
-    caution: { title: "要確認", note: "変化を確認" }, // Kiểm tra thay đổi
+    priority: { title: LEVEL.priority, note: "状態を先に確認" }, // Kiểm tra trước
+    caution: { title: LEVEL.caution, note: "変化を確認" }, // Kiểm tra thay đổi
     normal: { title: "通常", note: "確認対象外" }, // Không cần kiểm tra
   },
   response: {
@@ -72,16 +86,7 @@ export const ja = {
   breathComment: { stable: "呼吸は安定してます。", unstable: "呼吸が乱れてます。" }, // Nhịp thở ổn định / rối loạn
 
   /** Tên chỉ số dùng chung cho dashboard và trang ngưỡng. */
-  metric: {
-    overall: "総合コンディション", // Thể trạng tổng hợp
-    heartBeat: "脈拍", // Mạch
-    breath: "呼吸", // Hô hấp
-    fatigue: "疲労度", // Độ mệt mỏi
-    drowsiness: "眠気度", // Độ buồn ngủ
-    stress: "ストレス度", // Độ căng thẳng
-    envRisk: "環境リスク", // Rủi ro môi trường
-    heatRisk: "熱中危険度", // Nguy cơ sốc nhiệt
-  },
+  metric: METRIC,
 
   time: {
     secondsAgo: (n: number) => `${n} 秒前`,
@@ -90,6 +95,8 @@ export const ja = {
     date: (d: Date) => `${d.getFullYear()} 年 ${d.getMonth() + 1} 月 ${d.getDate()} 日（${WEEKDAYS[d.getDay()]}）`,
     /** 0 = Chủ nhật … 6 = Thứ bảy. */
     weekdays: WEEKDAYS,
+    /** Nhãn trục biểu đồ tuần, phải đủ ngắn để hiện cả 7 ngày. */
+    weekdaysShort: WEEKDAYS,
   },
 
   location: {
@@ -203,7 +210,7 @@ export const ja = {
     now: "現在", // Hiện tại
     body: "からだの状態", // Trạng thái cơ thể
     mind: "こころの状態", // Trạng thái tinh thần
-    environment: "環境リスク", // Rủi ro môi trường
+    environment: METRIC.envRisk,
     bmeOpen: "からだ・こころ・環境を見る", // Xem cơ thể, tinh thần, môi trường
     bmeClose: "からだ・こころ・環境を閉じる", // Đóng
     pulseOpen: "脈拍・呼吸を見る", // Xem mạch, hô hấp
@@ -212,14 +219,14 @@ export const ja = {
     weekly: "週次", // Theo tuần
     items: {
       activity: { label: "活動量", note: "動き・体動の量" }, // Lượng vận động
-      fatigue: { label: "疲労度", note: "活動・からだの変化から評価" }, // Độ mệt mỏi
+      fatigue: { label: METRIC.fatigue, note: "活動・からだの変化から評価" }, // Độ mệt mỏi
       concentration: { label: "集中度", note: "注意・集中のようす" }, // Độ tập trung
-      drowsiness: { label: "眠気度", note: "眠気・ぼんやりする傾向" }, // Độ buồn ngủ
+      drowsiness: { label: METRIC.drowsiness, note: "眠気・ぼんやりする傾向" }, // Độ buồn ngủ
       mindMargin: { label: "こころの余裕度", note: "落ち着き・いらだちの傾向" }, // Độ thư thái tinh thần
       comfort: { label: "快適度", note: "気持ちと環境を合わせた指標" }, // Độ thoải mái
       relaxation: { label: "リラックス度", note: "落ち着き・休まりの傾向" }, // Độ thư giãn
-      stress: { label: "ストレス度", note: "緊張・負荷の傾向" }, // Độ căng thẳng
-      heat: { label: "熱中危険度", note: "WBGT 等からみる暑さへの注意" }, // Nguy cơ sốc nhiệt
+      stress: { label: METRIC.stress, note: "緊張・負荷の傾向" }, // Độ căng thẳng
+      heat: { label: METRIC.heatRisk, note: "WBGT 等からみる暑さへの注意" }, // Nguy cơ sốc nhiệt
       discomfort: { label: "不快度", note: "温湿度などと状態を合わせて表示" }, // Độ khó chịu
     },
   },

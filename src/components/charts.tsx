@@ -63,7 +63,7 @@ export function Overall24hChart({ data }: { data: Point[] }) {
   const option: echarts.EChartsCoreOption = {
     animation: false,
     grid: { left: 28, right: 8, top: 8, bottom: 22 },
-    tooltip: { ...TOOLTIP, trigger: "axis", formatter: (p: Array<{ value: Point }>) => `${hhmm(p[0]!.value[0])}　${t.chart.overall} ${p[0]!.value[1]}` },
+    tooltip: { ...TOOLTIP, trigger: "axis", formatter: (p: Array<{ value: Point }>) => `${hhmm(p[0]!.value[0])}${t.app.gap}${t.chart.overall} ${p[0]!.value[1]}` },
     xAxis: {
       type: "time",
       min: first,
@@ -143,10 +143,10 @@ export function WeeklyChart({ data, color, unit, yRange }: { data: WeeklyRange[]
       axisPointer: { type: "shadow" },
       formatter: (p: Array<{ dataIndex: number }>) => {
         const d = data[p[0]!.dataIndex]!;
-        return `${t.time.weekdays[d.day]}　${t.chart.range(d.min, d.max)} ${unit}`;
+        return `${t.time.weekdays[d.day]}${t.app.gap}${t.chart.range(d.min, d.max)} ${unit}`;
       },
     },
-    xAxis: { type: "category", data: t.time.weekdays, axisLabel: AXIS_LABEL, axisTick: { show: false }, axisLine: { lineStyle: { color: CHART_COLOR.grid } } },
+    xAxis: { type: "category", data: t.time.weekdaysShort, axisLabel: { ...AXIS_LABEL, interval: 0 }, axisTick: { show: false }, axisLine: { lineStyle: { color: CHART_COLOR.grid } } },
     yAxis: {
       type: "value",
       min: 0,

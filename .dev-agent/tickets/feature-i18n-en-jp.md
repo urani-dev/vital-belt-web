@@ -23,3 +23,4 @@ Quyết định: đã ghi — mặc định JP; dữ liệu demo giữ tiếng N
 - 2026-12-28 tạo vé
 - 2026-12-28 khu vực, địa điểm, thời tiết giả có đủ EN/JP
 - 2026-12-28 user chốt: tên người, công ty, bộ phận, tên công việc giữ tiếng Nhật; đổi sau khi user confirm với KH
+- 2026-12-28 sửa 13 mục sau review (hồ sơ ở `.dev-agent/.local/reviews/feature-i18n-en-jp/`); bản EN của hướng dẫn sơ cứu chờ KH duyệt

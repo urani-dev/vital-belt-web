@@ -74,7 +74,7 @@ export function AreaBoard({ rows, areas }: { rows: MemberRow[]; areas: Area[] })
       </div>
       <p className="mt-2 flex flex-wrap items-center gap-x-2 text-[11px] text-muted">
         <Dot category="priority" />
-        {(["priority", "caution", "normal"] as const).map((c) => t.areas.count(t.category[c], count(c))).join(" / ")}　{t.areas.note}
+        {(["priority", "caution", "normal"] as const).map((c) => t.areas.count(t.category[c], count(c))).join(" / ")}{t.app.gap}{t.areas.note}
       </p>
     </Panel>
   );

@@ -17,7 +17,7 @@ export function LangSwitch() {
           key={o.lang}
           type="button"
           lang={o.lang}
-          aria-label={o.name}
+          title={o.name}
           aria-pressed={lang === o.lang}
           onClick={() => setLang(o.lang)}
           className={`px-2.5 py-1.5 ${lang === o.lang ? "bg-ink font-medium text-white" : "text-muted hover:bg-subtle"}`}

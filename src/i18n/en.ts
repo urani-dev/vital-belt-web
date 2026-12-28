@@ -2,6 +2,19 @@ import type { Dictionary } from "./ja";
 
 const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+const WEEKDAYS_SHORT = ["Su", "Mo", "Tu", "We", "Th", "Fr", "Sa"];
+/** Tên khai báo một chỗ, dùng lại ở nhiều màn. */
+const LEVEL = { caution: "Caution", priority: "Priority" };
+const METRIC = {
+  overall: "Overall condition",
+  heartBeat: "Pulse",
+  breath: "Respiration",
+  fatigue: "Fatigue",
+  drowsiness: "Drowsiness",
+  stress: "Stress",
+  envRisk: "Environmental risk",
+  heatRisk: "Heat risk",
+};
 const people = (n: number) => (n === 1 ? "person" : "people");
 
 /** Từ điển tiếng Anh. Câu hướng dẫn y tế (`recommendation`) là bản dịch đề xuất, cần khách hàng duyệt. */
@@ -11,20 +24,21 @@ export const en: Dictionary = {
     subtitle: "Admin View",
     language: "Language",
     separator: " · ",
+    gap: " · ",
     loading: "Loading…",
     loadingData: "Loading data…",
     disclaimer: "Screens, values and comments are display examples. Each index is calculated with our own evidence-based evaluation method.",
   },
 
-  category: { priority: "Priority", caution: "Caution", normal: "Stable" },
-  level: { caution: "Check", priority: "Priority" },
+  category: { priority: LEVEL.priority, caution: LEVEL.caution, normal: "Stable" },
+  level: LEVEL,
   kpi: {
     measuring: "Monitoring",
     connected: "All devices connected",
     stopped: "Updates stopped",
     unit: people,
-    priority: { title: "Priority", note: "Check these first" },
-    caution: { title: "Check", note: "Review changes" },
+    priority: { title: LEVEL.priority, note: "Check these first" },
+    caution: { title: LEVEL.caution, note: "Review changes" },
     normal: { title: "Normal", note: "No check needed" },
   },
   response: { unhandled: "Not started", inProgress: "In progress", confirmed: "Confirmed" },
@@ -54,16 +68,7 @@ export const en: Dictionary = {
   pulseComment: { stable: "Pulse is stable.", unstable: "Pulse is irregular." },
   breathComment: { stable: "Breathing is stable.", unstable: "Breathing is irregular." },
 
-  metric: {
-    overall: "Overall condition",
-    heartBeat: "Pulse",
-    breath: "Respiration",
-    fatigue: "Fatigue",
-    drowsiness: "Drowsiness",
-    stress: "Stress",
-    envRisk: "Environmental risk",
-    heatRisk: "Heat risk",
-  },
+  metric: METRIC,
 
   time: {
     secondsAgo: (n) => `${n} sec ago`,
@@ -71,6 +76,7 @@ export const en: Dictionary = {
     hoursAgo: (n) => `${n} hr ago`,
     date: (d) => `${WEEKDAYS[d.getDay()]}, ${MONTHS[d.getMonth()]} ${d.getDate()}, ${d.getFullYear()}`,
     weekdays: WEEKDAYS,
+    weekdaysShort: WEEKDAYS_SHORT,
   },
 
   location: {
@@ -104,7 +110,7 @@ export const en: Dictionary = {
   },
 
   ui: {
-    priorityTag: "Check first",
+    priorityTag: LEVEL.priority,
     demo: "Demo",
     demoTitle: "Shown for demo purposes",
     open: "Expand",
@@ -162,7 +168,7 @@ export const en: Dictionary = {
     helperNote: "Shown as stable. The administrator should confirm they are able to respond.",
     statusLabel: "Response status",
     reset: "Reset response record",
-    showContact: "View contact details",
+    showContact: "Review what to ask",
     contactTarget: (name, areaCode) => `Person: ${name} (${areaCode})`,
     contactCheck: (detail) => `To check: ${detail}`,
     contactStatus: (status) => `Status: ${status}`,
@@ -176,9 +182,9 @@ export const en: Dictionary = {
     breakdown: "Condition breakdown",
     change24h: "Last 24 hours",
     now: "Now",
-    body: "Body",
-    mind: "Mind",
-    environment: "Environmental risk",
+    body: "Body status",
+    mind: "Mind status",
+    environment: METRIC.envRisk,
     bmeOpen: "Show body, mind & environment",
     bmeClose: "Hide body, mind & environment",
     pulseOpen: "Show pulse & respiration",
@@ -187,14 +193,14 @@ export const en: Dictionary = {
     weekly: "Weekly",
     items: {
       activity: { label: "Activity", note: "Amount of movement" },
-      fatigue: { label: "Fatigue", note: "Assessed from activity and physical changes" },
+      fatigue: { label: METRIC.fatigue, note: "Assessed from activity and physical changes" },
       concentration: { label: "Concentration", note: "Attention and focus" },
-      drowsiness: { label: "Drowsiness", note: "Tendency to be sleepy or unfocused" },
-      mindMargin: { label: "Mental margin", note: "Tendency to be calm or irritated" },
+      drowsiness: { label: METRIC.drowsiness, note: "Tendency to be sleepy or unfocused" },
+      mindMargin: { label: "Mental reserve", note: "Tendency to be calm or irritated" },
       comfort: { label: "Comfort", note: "Combines mood and environment" },
       relaxation: { label: "Relaxation", note: "Tendency to be calm and rested" },
-      stress: { label: "Stress", note: "Tendency to be tense or under strain" },
-      heat: { label: "Heat risk", note: "Heat caution based on WBGT and other data" },
+      stress: { label: METRIC.stress, note: "Tendency to be tense or under strain" },
+      heat: { label: METRIC.heatRisk, note: "Heat caution based on WBGT and other data" },
       discomfort: { label: "Discomfort", note: "Combines temperature, humidity and condition" },
     },
   },
@@ -280,7 +286,7 @@ export const en: Dictionary = {
   settings: {
     back: "← Back to dashboard",
     title: "Alert thresholds",
-    description: "If any metric passes its “Priority” value, the person is classified as Priority; if it passes its “Check” value, as Check.",
+    description: "If any metric passes its “Priority” value, the person is classified as Priority; if it passes its “Caution” value, as Caution.",
     lastUpdated: (text) => `Last updated: ${text}`,
     initial: "Default values",
     admin: "Administrator",
@@ -294,7 +300,7 @@ export const en: Dictionary = {
       sustainSec: { label: "Sustained time", note: "Level changes only after lasting at least this long" },
       locationStaleMin: { label: "Location outdated", note: "Shows the time of the last update" },
       locationUnknownMin: { label: "Location unknown", note: "Moves to “Awaiting location check”" },
-      signalLostCautionSec: { label: "Data lost (Check)", note: "Time without sensor data" },
+      signalLostCautionSec: { label: "Data lost (Caution)", note: "Time without sensor data" },
       signalLostPrioritySec: { label: "Data lost (Priority)", note: "Time without sensor data" },
     },
     seconds: "sec",
@@ -307,11 +313,11 @@ export const en: Dictionary = {
     saved: "Thresholds saved",
     errors: {
       range: (min, max) => `Enter a value from ${min} to ${max}`,
-      stricter: "Priority must be stricter than Check",
+      stricter: "Priority must be stricter than Caution",
       upperAboveLower: "The upper limit must be greater than the lower limit",
       positive: "Enter a value greater than 0",
       longerThanStale: "Must be longer than “Location outdated”",
-      longerThanCaution: "Must be longer than the Check time",
+      longerThanCaution: "Must be longer than the Caution time",
     },
   },
 };
