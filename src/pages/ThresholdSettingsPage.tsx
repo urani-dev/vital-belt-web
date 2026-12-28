@@ -7,18 +7,16 @@ import {
   type Bound,
   type MetricRule,
   type ThresholdConfig,
+  type ThresholdError,
 } from "../domain/thresholds";
 import { formatDateTime } from "../domain/labels";
+import type { Dictionary } from "../i18n/ja";
 import { useAuth } from "../store/auth";
+import { useT } from "../store/lang";
 import { useThresholds } from "../store/thresholds";
+import { LangSwitch } from "../components/LangSwitch";
 
 const TOAST_MS = 3_000;
-
-const DIRECTION_LABEL: Record<MetricRule["direction"], string> = {
-  high: "高いほど注意",
-  low: "低いほど注意",
-  both: "上下とも注意",
-};
 
 type Level = "caution" | "priority";
 type Side = keyof Bound;
@@ -67,8 +65,14 @@ function prefixFor(rule: MetricRule, side: Side): string {
   return strict ? "<" : "≤";
 }
 
+function errorText(error: ThresholdError | undefined, t: Dictionary): string | undefined {
+  if (!error) return undefined;
+  return error.kind === "range" ? t.settings.errors.range(error.min, error.max) : t.settings.errors[error.kind];
+}
+
 /** F13 — アラート閾値設定. */
 export function ThresholdSettingsPage() {
+  const t = useT();
   const saved = useThresholds();
   const user = useAuth((s) => s.user);
   const [draft, setDraft] = useState<ThresholdConfig>(() => structuredClone(saved.config));
@@ -96,42 +100,43 @@ export function ThresholdSettingsPage() {
 
   const save = () => {
     if (hasErrors) return;
-    saved.save(draft, user?.email ?? "管理者");
+    saved.save(draft, user?.email ?? t.settings.admin);
     setToast(true);
   };
 
   const sides = (rule: MetricRule): Side[] =>
     rule.direction === "both" ? ["low", "high"] : rule.direction === "low" ? ["low"] : ["high"];
 
-  const durations: Array<{ key: Exclude<keyof ThresholdConfig, "rules">; label: string; note: string; unit: string; prefix: string }> = [
-    { key: "sustainSec", label: "継続時間", note: "この時間以上続いた場合に区分を変更", unit: "秒", prefix: "≥" },
-    { key: "locationStaleMin", label: "位置が古い", note: "更新時刻を表示", unit: "分", prefix: ">" },
-    { key: "locationUnknownMin", label: "現在地不明", note: "位置の確認待ちに移動", unit: "分", prefix: ">" },
-    { key: "signalLostCautionSec", label: "データ途絶（要確認）", note: "センサーデータが届かない時間", unit: "秒", prefix: ">" },
-    { key: "signalLostPrioritySec", label: "データ途絶（優先確認）", note: "センサーデータが届かない時間", unit: "秒", prefix: ">" },
+  const durations: Array<{ key: Exclude<keyof ThresholdConfig, "rules">; unit: string; prefix: string }> = [
+    { key: "sustainSec", unit: t.settings.seconds, prefix: "≥" },
+    { key: "locationStaleMin", unit: t.settings.minutes, prefix: ">" },
+    { key: "locationUnknownMin", unit: t.settings.minutes, prefix: ">" },
+    { key: "signalLostCautionSec", unit: t.settings.seconds, prefix: ">" },
+    { key: "signalLostPrioritySec", unit: t.settings.seconds, prefix: ">" },
   ];
 
   return (
     <div className="mx-auto max-w-[960px] px-4 py-5 sm:px-6">
-      <nav className="text-xs">
-        <Link to="/" className="text-muted hover:underline">← ダッシュボードへ戻る</Link>
+      <nav className="flex items-center justify-between gap-3 text-xs">
+        <Link to="/" className="text-muted hover:underline">{t.settings.back}</Link>
+        <LangSwitch />
       </nav>
-      <h1 className="mt-2 text-xl font-bold">アラート閾値設定</h1>
+      <h1 className="mt-2 text-xl font-bold">{t.settings.title}</h1>
       <p className="mt-1 text-xs text-muted">
-        いずれかの指標が「優先確認」の値を超えると優先確認、「要確認」の値を超えると要確認に分類されます。
+        {t.settings.description}
       </p>
       <p className="mt-1 text-[11px] text-muted">
-        最終更新：{saved.updatedAt ? `${formatDateTime(saved.updatedAt)}・${saved.updatedBy}` : "初期値"}
+        {t.settings.lastUpdated(saved.updatedAt ? `${formatDateTime(saved.updatedAt)}${t.app.separator}${saved.updatedBy}` : t.settings.initial)}
       </p>
 
       <section className="mt-5 overflow-x-auto rounded-xl bg-panel p-4">
         <table className="w-full min-w-[620px] text-left text-xs">
           <thead className="text-[11px] text-muted">
             <tr className="border-b border-line">
-              <th className="py-2 pr-3 font-normal">指標</th>
-              <th className="py-2 pr-3 font-normal">方向</th>
-              <th className="py-2 pr-3 font-normal"><span className="mr-1 inline-block h-2 w-2 rounded-full bg-caution" />要確認</th>
-              <th className="py-2 font-normal"><span className="mr-1 inline-block h-2 w-2 rounded-full bg-priority" />優先確認</th>
+              <th className="py-2 pr-3 font-normal">{t.settings.metric}</th>
+              <th className="py-2 pr-3 font-normal">{t.settings.direction}</th>
+              <th className="py-2 pr-3 font-normal"><span className="mr-1 inline-block h-2 w-2 rounded-full bg-caution" />{t.level.caution}</th>
+              <th className="py-2 font-normal"><span className="mr-1 inline-block h-2 w-2 rounded-full bg-priority" />{t.level.priority}</th>
             </tr>
           </thead>
           <tbody>
@@ -139,18 +144,18 @@ export function ThresholdSettingsPage() {
               const meta = METRIC_META[rule.key];
               return (
                 <tr key={rule.key} className="border-b border-line/70 last:border-0 align-top">
-                  <td className="py-3 pr-3 font-bold">{meta.label}</td>
-                  <td className="py-3 pr-3 text-[11px] text-muted">{DIRECTION_LABEL[rule.direction]}</td>
+                  <td className="py-3 pr-3 font-bold">{t.metric[rule.key]}</td>
+                  <td className="py-3 pr-3 text-[11px] text-muted">{t.settings.directions[rule.direction]}</td>
                   {(["caution", "priority"] as const).map((level) => (
                     <td key={level} className="space-y-1.5 py-3 pr-3">
                       {sides(rule).map((side) => (
                         <NumberField
                           key={side}
-                          label={`${meta.label} ${level === "caution" ? "要確認" : "優先確認"} ${side === "high" ? "上限" : "下限"}`}
+                          label={`${t.metric[rule.key]} ${t.level[level]} ${side === "high" ? t.settings.upper : t.settings.lower}`}
                           prefix={prefixFor(rule, side)}
                           unit={meta.unit}
                           value={rule[level][side]}
-                          error={errors[`${rule.key}.${level}.${side}`]}
+                          error={errorText(errors[`${rule.key}.${level}.${side}`], t)}
                           onChange={(v) => setBound(index, level, side, v)}
                         />
                       ))}
@@ -164,18 +169,18 @@ export function ThresholdSettingsPage() {
       </section>
 
       <section className="mt-4 rounded-xl bg-panel p-4">
-        <h2 className="text-sm font-bold">時間の設定</h2>
+        <h2 className="text-sm font-bold">{t.settings.durationTitle}</h2>
         <div className="mt-3 grid grid-cols-1 gap-4 sm:grid-cols-2">
           {durations.map((d) => (
             <div key={d.key}>
-              <p className="text-xs font-medium">{d.label}</p>
-              <p className="mb-1 text-[10px] text-muted">{d.note}</p>
+              <p className="text-xs font-medium">{t.settings.durations[d.key].label}</p>
+              <p className="mb-1 text-[10px] text-muted">{t.settings.durations[d.key].note}</p>
               <NumberField
-                label={d.label}
+                label={t.settings.durations[d.key].label}
                 prefix={d.prefix}
                 unit={d.unit}
                 value={draft[d.key]}
-                error={errors[d.key]}
+                error={errorText(errors[d.key], t)}
                 onChange={(v) => setDuration(d.key, v)}
               />
             </div>
@@ -190,7 +195,7 @@ export function ThresholdSettingsPage() {
           disabled={hasErrors || !dirty}
           className="rounded-md bg-ink px-5 py-2 text-sm font-medium text-white disabled:opacity-40"
         >
-          保存
+          {t.settings.save}
         </button>
         <button
           type="button"
@@ -198,25 +203,25 @@ export function ThresholdSettingsPage() {
           disabled={!dirty}
           className="rounded-md border border-line bg-panel px-4 py-2 text-sm disabled:opacity-40"
         >
-          キャンセル
+          {t.settings.cancel}
         </button>
         <button
           type="button"
           onClick={() => setDraft(structuredClone(DEFAULT_THRESHOLDS))}
           className="rounded-md border border-line bg-panel px-4 py-2 text-sm"
         >
-          初期値に戻す
+          {t.settings.restore}
         </button>
-        {hasErrors && <span className="text-xs text-priority">入力内容を確認してください</span>}
+        {hasErrors && <span className="text-xs text-priority">{t.settings.checkInput}</span>}
       </div>
 
       {saved.audit.length > 0 && (
         <section className="mt-6">
-          <h2 className="text-sm font-bold">変更履歴</h2>
+          <h2 className="text-sm font-bold">{t.settings.history}</h2>
           <ul className="mt-2 space-y-1 text-[11px] text-muted">
             {saved.audit.slice(0, 10).map((entry) => (
               <li key={entry.changedAt}>
-                {formatDateTime(entry.changedAt)}・{entry.changedBy}
+                {formatDateTime(entry.changedAt)}{t.app.separator}{entry.changedBy}
               </li>
             ))}
           </ul>
@@ -225,7 +230,7 @@ export function ThresholdSettingsPage() {
 
       {toast && (
         <div role="status" className="fixed bottom-6 left-1/2 -translate-x-1/2 rounded-lg bg-ink px-4 py-2.5 text-sm text-white shadow-lg">
-          閾値を保存しました
+          {t.settings.saved}
         </div>
       )}
     </div>

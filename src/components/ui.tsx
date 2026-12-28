@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import type { Category } from "../domain/types";
-import { CATEGORY_LABEL, sensorStateLabel } from "../domain/labels";
+import { sensorStateLabel } from "../domain/labels";
+import { useT } from "../store/lang";
 import { useUi, type PanelId } from "../store/ui";
 
 export const CATEGORY_DOT: Record<Category, string> = {
@@ -22,33 +23,37 @@ const BADGE: Record<Category, string> = {
 };
 
 export function StatusBadge({ category }: { category: Category }) {
+  const t = useT();
   return (
     <span className={`inline-block rounded px-1.5 py-0.5 text-[11px] font-medium whitespace-nowrap ${BADGE[category]}`}>
-      {CATEGORY_LABEL[category]}
+      {t.category[category]}
     </span>
   );
 }
 
-export function PriorityTag({ children = "優先して確認" }: { children?: ReactNode }) {
+export function PriorityTag() {
+  const t = useT();
   return (
     <span className="inline-block rounded-sm bg-priority-soft px-1.5 py-0.5 text-[11px] font-medium text-priority">
-      {children}
+      {t.ui.priorityTag}
     </span>
   );
 }
 
 /** 「デモ」 — người giả lập từ dữ liệu kênh thật (phase 1), để không bị hiểu nhầm là thiết bị thật. */
 export function DemoTag() {
+  const t = useT();
   return (
-    <span className="ml-1.5 inline-block rounded-sm border border-line px-1 text-[9px] font-normal text-muted align-middle" title="デモ用の表示です">
-      デモ
+    <span className="ml-1.5 inline-block rounded-sm border border-line px-1 text-[9px] font-normal text-muted align-middle" title={t.ui.demoTitle}>
+      {t.ui.demo}
     </span>
   );
 }
 
 /** 「未装着」/「体動中」 cạnh badge — trạng thái sensor từ packet `status`; status 0 không hiện gì. */
 export function SensorTag({ status }: { status: number }) {
-  const label = sensorStateLabel(status);
+  const t = useT();
+  const label = sensorStateLabel(status, t);
   if (!label) return null;
   return (
     <span className="ml-1.5 inline-block rounded px-1.5 py-0.5 text-[11px] font-medium whitespace-nowrap bg-subtle text-ink align-middle">
@@ -72,6 +77,7 @@ interface PanelProps {
 
 /** Khung panel có nút thu gọn 「たためる」 (F11) khi truyền id. */
 export function Panel({ id, title, subtitle, action, className = "", children }: PanelProps) {
+  const t = useT();
   const collapsed = useUi((s) => (id ? Boolean(s.collapsed[id]) : false));
   const toggle = useUi((s) => s.togglePanel);
   const heading = (
@@ -90,7 +96,7 @@ export function Panel({ id, title, subtitle, action, className = "", children }:
               onClick={() => toggle(id)}
               aria-expanded={!collapsed}
               className="text-left"
-              title={collapsed ? "開く" : "たたむ"}
+              title={collapsed ? t.ui.open : t.ui.close}
             >
               {heading}
             </button>

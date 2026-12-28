@@ -1,6 +1,7 @@
 import type { MemberRow } from "../hooks/useDashboard";
 import type { Area } from "../domain/types";
 import { reasonText, relativeTime, scoreText } from "../domain/labels";
+import { useT } from "../store/lang";
 import { useUi } from "../store/ui";
 import { PriorityTag } from "./ui";
 
@@ -16,6 +17,7 @@ interface Props {
 
 /** F5 — 優先して確認. Mỗi người ở mức ưu tiên một banner. */
 export function PriorityBanner({ rows, areas, now, detectedAt }: Props) {
+  const t = useT();
   const select = useUi((s) => s.selectMember);
   const priority = rows.filter((r) => r.category === "priority");
   if (priority.length === 0) return null;
@@ -35,25 +37,25 @@ export function PriorityBanner({ rows, areas, now, detectedAt }: Props) {
           <article key={row.member.id} className="rounded-xl border-2 border-priority/70 bg-panel p-3.5">
             <div className="flex items-center justify-between gap-2">
               <PriorityTag />
-              {since !== undefined && <span className="text-[11px] text-muted">{relativeTime(since, now)} 検知</span>}
+              {since !== undefined && <span className="text-[11px] text-muted">{t.banner.detected(relativeTime(since, now, t))}</span>}
             </div>
             <div className="mt-1.5 flex flex-wrap items-center justify-between gap-2">
               <p className="flex flex-wrap items-baseline gap-x-3 text-sm">
                 <b className="text-base">{row.member.name}</b>
                 <span className="text-xs text-muted">{area?.code}</span>
-                <span className="text-xs">総合コンディション {scoreText(row.member.vitals.overall)} / 100</span>
+                <span className="text-xs">{t.metric.overall} {scoreText(row.member.vitals.overall)} / 100</span>
               </p>
               <button
                 type="button"
                 onClick={() => openSupport(row.member.id)}
                 className="rounded-md bg-priority px-3 py-1.5 text-xs font-medium text-white hover:brightness-110"
               >
-                位置確認・対応サポート →
+                {t.banner.openSupport}
               </button>
             </div>
             <p className="mt-1.5 text-xs text-ink/80">
-              {reason && `${area ? `${area.name}で` : ""}${reasonText(reason)}。`}
-              本人の体調確認と、現地確認を手配してください。
+              {reason && t.banner.reason(reasonText(reason, t), area?.name ?? null)}
+              {t.banner.instruction}
             </p>
           </article>
         );

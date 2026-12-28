@@ -1,4 +1,4 @@
-import type { Area, DisplayScores, Operation, PacketVitals } from "../domain/types";
+import type { AreaMaster, DisplayScores, Operation, PacketVitals } from "../domain/types";
 
 /**
  * Dữ liệu giả của phase 1 dựng theo mockup (docs/20261009-134657.png): tên công việc, khu vực, danh sách người.
@@ -10,16 +10,16 @@ export const OPERATION: Operation = {
   department: "製造 3 部",
   name: "業務 _ 幕張メッセ運用（仮）",
   center: [35.6482, 140.0352],
-  centerLabel: "幕張メッセ周辺",
-  weather: { temperature: 31.2, humidity: 72, condition: "曇り" },
+  centerLabel: { ja: "幕張メッセ周辺", en: "Around Makuhari Messe" },
+  weather: { temperature: 31.2, humidity: 72, condition: "cloudy" },
 };
 
-export const AREAS: Area[] = [
-  { id: "a1", code: "エリア 1", name: "屋外作業場" },
-  { id: "a2", code: "エリア 2", name: "製造エリア" },
-  { id: "a3", code: "エリア 3", name: "物流エリア" },
-  { id: "a4", code: "エリア 4", name: "管理棟" },
-  { id: "a5", code: "エリア 5", name: "屋外通路" },
+export const AREAS: AreaMaster[] = [
+  { id: "a1", no: 1, name: { ja: "屋外作業場", en: "Outdoor work area" } },
+  { id: "a2", no: 2, name: { ja: "製造エリア", en: "Production area" } },
+  { id: "a3", no: 3, name: { ja: "物流エリア", en: "Logistics area" } },
+  { id: "a4", no: 4, name: { ja: "管理棟", en: "Administration building" } },
+  { id: "a5", no: 5, name: { ja: "屋外通路", en: "Outdoor walkway" } },
 ];
 
 /** Các chỉ số packet được cộng độ lệch cho người giả lập. */

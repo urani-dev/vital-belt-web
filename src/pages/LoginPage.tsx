@@ -1,16 +1,15 @@
 import { useState, type FormEvent } from "react";
 import { Navigate, useLocation, useNavigate } from "react-router-dom";
 import { useAuth, type AuthErrorKind } from "../store/auth";
+import { useT } from "../store/lang";
+import { LangSwitch } from "../components/LangSwitch";
 
-const ERROR_TEXT: Record<AuthErrorKind, string> = {
-  invalidCredential: "メールアドレスまたはパスワードが正しくありません", // Sai email hoặc mật khẩu
-  tooManyRequests: "試行回数が多すぎます。しばらくしてから再度お試しください", // Thử quá nhiều lần, đợi rồi thử lại
-  network: "ネットワークに接続できません", // Không kết nối được mạng
-  unknown: "ログインできませんでした。時間をおいて再度お試しください", // Không đăng nhập được, thử lại sau
-};
+/** Lỗi/thông báo giữ dạng khóa, để đổi ngôn ngữ thì câu đang hiện cũng đổi theo. */
+type LoginError = AuthErrorKind | "emailRequired";
 
 /** F12 — ログイン (Firebase Authentication). */
 export function LoginPage() {
+  const t = useT();
   const user = useAuth((s) => s.user);
   const login = useAuth((s) => s.login);
   const resetPassword = useAuth((s) => s.resetPassword);
@@ -18,20 +17,20 @@ export function LoginPage() {
   const location = useLocation();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [error, setError] = useState<string | null>(null);
-  const [notice, setNotice] = useState<string | null>(null);
+  const [error, setError] = useState<LoginError | null>(null);
+  const [resetSent, setResetSent] = useState(false);
   const [pending, setPending] = useState(false);
 
   const from = (location.state as { from?: string } | null)?.from ?? "/";
   if (user) return <Navigate to={from} replace />;
 
   const signIn = async (address: string, secret: string) => {
-    setNotice(null);
+    setResetSent(false);
     setError(null);
     setPending(true);
     const failure = await login(address, secret);
     setPending(false);
-    if (failure) setError(ERROR_TEXT[failure]);
+    if (failure) setError(failure);
     else navigate(from, { replace: true });
   };
 
@@ -42,38 +41,41 @@ export function LoginPage() {
 
   const requestReset = async () => {
     setError(null);
-    setNotice(null);
+    setResetSent(false);
     if (!email.trim()) {
-      setError("メールアドレスを入力してください"); // Hãy nhập email
+      setError("emailRequired");
       return;
     }
     const failure = await resetPassword(email);
     // Không tiết lộ email có tồn tại hay không: chỉ báo lỗi mạng / quá số lần.
-    if (failure === "network" || failure === "tooManyRequests") setError(ERROR_TEXT[failure]);
-    else setNotice("登録済みのアドレスであれば、再設定メールを送信しました。"); // Nếu email đã đăng ký thì đã gửi mail đặt lại mật khẩu
+    if (failure === "network" || failure === "tooManyRequests") setError(failure);
+    else setResetSent(true);
   };
 
   const input = "mt-1 w-full rounded-md border border-line bg-white px-3 py-2 text-sm outline-none focus:border-ink";
   return (
-    <main className="flex min-h-full items-center justify-center px-4 py-10">
+    <main className="relative flex min-h-full items-center justify-center px-4 py-10">
+      <div className="absolute top-4 right-4">
+        <LangSwitch />
+      </div>
       <form onSubmit={submit} className="w-full max-w-sm rounded-2xl bg-panel p-8 shadow-sm" noValidate>
         <p className="text-center text-xl font-bold tracking-[0.2em]">VITAL BELT</p>
-        <p className="mt-1 text-center text-xs text-muted">管理者ビュー</p>
+        <p className="mt-1 text-center text-xs text-muted">{t.app.subtitle}</p>
         <label className="mt-8 block text-xs font-medium">
-          メールアドレス
+          {t.login.email}
           <input type="email" autoComplete="username" required value={email} onChange={(e) => setEmail(e.target.value)} className={input} />
         </label>
         <label className="mt-4 block text-xs font-medium">
-          パスワード
+          {t.login.password}
           <input type="password" autoComplete="current-password" required value={password} onChange={(e) => setPassword(e.target.value)} className={input} />
         </label>
-        {error && <p role="alert" className="mt-3 text-xs text-priority">{error}</p>}
+        {error && <p role="alert" className="mt-3 text-xs text-priority">{t.login.errors[error]}</p>}
         <button
           type="submit"
           disabled={pending}
           className="mt-6 w-full rounded-md bg-ink py-2.5 text-sm font-medium text-white hover:brightness-125 disabled:opacity-60"
         >
-          {pending ? "ログイン中…" : "ログイン"}
+          {pending ? t.login.pending : t.login.submit}
         </button>
         {__DEV_LOGIN__ && (
           <button
@@ -84,13 +86,13 @@ export function LoginPage() {
             title={__DEV_LOGIN__.email}
           >
             {/* Đăng nhập nhanh bằng tài khoản demo — chỉ hiện ở môi trường dev */}
-            デモアカウントでログイン（開発用）
+            {t.login.demo}
           </button>
         )}
         <button type="button" onClick={requestReset} className="mt-3 block w-full text-center text-[11px] text-muted hover:underline">
-          パスワードをお忘れの方
+          {t.login.forgot}
         </button>
-        {notice && <p role="status" className="mt-2 text-center text-[11px] text-muted">{notice}</p>}
+        {resetSent && <p role="status" className="mt-2 text-center text-[11px] text-muted">{t.login.resetSent}</p>}
       </form>
     </main>
   );

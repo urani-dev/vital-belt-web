@@ -3,6 +3,7 @@ import * as echarts from "echarts/core";
 import { BarChart, LineChart } from "echarts/charts";
 import { GridComponent, TooltipComponent } from "echarts/components";
 import { CanvasRenderer } from "echarts/renderers";
+import { useT } from "../store/lang";
 import type { Point, WavePoint, WeeklyRange } from "../data/mockSeries";
 
 echarts.use([LineChart, BarChart, GridComponent, TooltipComponent, CanvasRenderer]);
@@ -56,12 +57,13 @@ const hhmm = (ts: number) => {
 
 /** F8 — 24 時間の変化 (điểm tổng). */
 export function Overall24hChart({ data }: { data: Point[] }) {
+  const t = useT();
   const first = data[0]?.[0] ?? 0;
   const last = data[data.length - 1]?.[0] ?? 0;
   const option: echarts.EChartsCoreOption = {
     animation: false,
     grid: { left: 28, right: 8, top: 8, bottom: 22 },
-    tooltip: { ...TOOLTIP, trigger: "axis", formatter: (p: Array<{ value: Point }>) => `${hhmm(p[0]!.value[0])}　総合 ${p[0]!.value[1]}` },
+    tooltip: { ...TOOLTIP, trigger: "axis", formatter: (p: Array<{ value: Point }>) => `${hhmm(p[0]!.value[0])}　${t.chart.overall} ${p[0]!.value[1]}` },
     xAxis: {
       type: "time",
       min: first,
@@ -69,7 +71,7 @@ export function Overall24hChart({ data }: { data: Point[] }) {
       axisLabel: {
         ...AXIS_LABEL,
         customValues: [first, (first + last) / 2, last],
-        formatter: (v: number) => (v === first ? `昨日 ${hhmm(v)}` : hhmm(v)),
+        formatter: (v: number) => (v === first ? t.chart.yesterday(hhmm(v)) : hhmm(v)),
       },
       axisTick: { customValues: [first, (first + last) / 2, last] },
       axisLine: { lineStyle: { color: CHART_COLOR.grid } },
@@ -77,11 +79,12 @@ export function Overall24hChart({ data }: { data: Point[] }) {
     yAxis: { type: "value", min: 0, max: 100, interval: 50, axisLabel: AXIS_LABEL, splitLine: SPLIT_LINE },
     series: [{ type: "line", data, showSymbol: false, lineStyle: { width: 2, color: CHART_COLOR.overall }, itemStyle: { color: CHART_COLOR.overall } }],
   };
-  return <EChart option={option} height={120} label="総合コンディション 24 時間の変化" />;
+  return <EChart option={option} height={120} label={t.chart.overall24h} />;
 }
 
 /** F10 — sóng realtime (6 秒 / 18 秒). null trong dữ liệu = ngắt nét ở khoảng mất packet. */
 export function WaveChart({ data, color, seconds, label }: { data: WavePoint[]; color: string; seconds: number; label: string }) {
+  const t = useT();
   const option: echarts.EChartsCoreOption = {
     animation: false,
     grid: { left: 8, right: 8, top: 6, bottom: 20 },
@@ -90,7 +93,7 @@ export function WaveChart({ data, color, seconds, label }: { data: WavePoint[]; 
       min: 0,
       max: seconds,
       interval: seconds / 3,
-      axisLabel: { ...AXIS_LABEL, formatter: (v: number) => (v === seconds ? `${v}秒` : String(v)) },
+      axisLabel: { ...AXIS_LABEL, formatter: (v: number) => (v === seconds ? t.chart.seconds(v) : String(v)) },
       axisLine: { lineStyle: { color: CHART_COLOR.grid } },
       splitLine: { show: false },
     },
@@ -102,6 +105,7 @@ export function WaveChart({ data, color, seconds, label }: { data: WavePoint[]; 
 
 /** F10 — 日次 (6 時 → 翌 6 時). */
 export function DailyChart({ data, color, unit, yRange }: { data: Point[]; color: string; unit: string; yRange: [number, number] }) {
+  const t = useT();
   const first = data[0]?.[0] ?? 0;
   const last = data[data.length - 1]?.[0] ?? 0;
   const option: echarts.EChartsCoreOption = {
@@ -115,7 +119,7 @@ export function DailyChart({ data, color, unit, yRange }: { data: Point[]; color
       axisLabel: {
         ...AXIS_LABEL,
         customValues: [first, (first + last) / 2, last],
-        formatter: (v: number) => (v === first ? "6時" : v === last ? "翌6時" : "18時"),
+        formatter: (v: number) => (v === first ? t.chart.dayStart : v === last ? t.chart.dayEnd : t.chart.dayMid),
       },
       axisTick: { customValues: [first, (first + last) / 2, last] },
       axisLine: { lineStyle: { color: CHART_COLOR.grid } },
@@ -123,13 +127,12 @@ export function DailyChart({ data, color, unit, yRange }: { data: Point[]; color
     yAxis: { type: "value", min: yRange[0], max: yRange[1], interval: (yRange[1] - yRange[0]) / 2, axisLabel: AXIS_LABEL, splitLine: SPLIT_LINE },
     series: [{ type: "line", data, showSymbol: false, lineStyle: { width: 1.5, color }, itemStyle: { color } }],
   };
-  return <EChart option={option} height={110} label={`日次 ${unit}`} />;
+  return <EChart option={option} height={110} label={t.chart.daily(unit)} />;
 }
-
-const WEEKDAY = ["日", "月", "火", "水", "木", "金", "土"];
 
 /** F10 — 週次: thanh min–max mỗi ngày (cột trong suốt làm chân + cột màu là khoảng). */
 export function WeeklyChart({ data, color, unit, yRange }: { data: WeeklyRange[]; color: string; unit: string; yRange: [number, number] }) {
+  const t = useT();
   const [lo, hi] = yRange;
   const option: echarts.EChartsCoreOption = {
     animation: false,
@@ -140,10 +143,10 @@ export function WeeklyChart({ data, color, unit, yRange }: { data: WeeklyRange[]
       axisPointer: { type: "shadow" },
       formatter: (p: Array<{ dataIndex: number }>) => {
         const d = data[p[0]!.dataIndex]!;
-        return `${WEEKDAY[d.day]}　${d.min}〜${d.max} ${unit}`;
+        return `${t.time.weekdays[d.day]}　${t.chart.range(d.min, d.max)} ${unit}`;
       },
     },
-    xAxis: { type: "category", data: WEEKDAY, axisLabel: AXIS_LABEL, axisTick: { show: false }, axisLine: { lineStyle: { color: CHART_COLOR.grid } } },
+    xAxis: { type: "category", data: t.time.weekdays, axisLabel: AXIS_LABEL, axisTick: { show: false }, axisLine: { lineStyle: { color: CHART_COLOR.grid } } },
     yAxis: {
       type: "value",
       min: 0,
@@ -157,5 +160,5 @@ export function WeeklyChart({ data, color, unit, yRange }: { data: WeeklyRange[]
       { type: "bar", stack: "range", data: data.map((d) => d.max - Math.max(d.min, lo)), itemStyle: { color, borderRadius: 2 }, barWidth: 4 },
     ],
   };
-  return <EChart option={option} height={110} label={`週次 ${unit}`} />;
+  return <EChart option={option} height={110} label={t.chart.weekly(unit)} />;
 }
