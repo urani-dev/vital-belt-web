@@ -163,6 +163,7 @@ Tất cả thư viện chạy trong web đều là giấy phép mở cho phép d
 - ❓ **KH cần trả lời:**
   - Ai cung cấp giá trị ngưỡng mặc định chính thức (KH, TAOS, chuyên gia y tế)?
   - Ai duyệt nội dung gợi ý xử lý cho các loại rủi ro ngoài nắng nóng?
+  - Ai duyệt **bản tiếng Anh** của gợi ý xử lý (sơ cứu, gọi 119)? Đây là bản dịch đề xuất của bên phát triển (`src/i18n/en.ts`, mục `recommendation`), gồm cả trường hợp nắng nóng.
 
 ## 9. 🔴 Web chỉ đọc → dữ liệu xử lý chỉ lưu trên trình duyệt
 

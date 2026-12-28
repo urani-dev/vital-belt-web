@@ -11,6 +11,7 @@ import {
 import { DEFAULT_THRESHOLDS, validateThresholds, type ThresholdConfig } from "./thresholds";
 import type { Member } from "./types";
 import { reasonText, sensorStateLabel } from "./labels";
+import { ja } from "../i18n/ja";
 
 const NOW = 1_791_514_800_000;
 
@@ -228,10 +229,10 @@ describe("applySustain", () => {
 
 describe("sensor state labels", () => {
   it("status 1 → 未装着, 2 → 体動中, otherwise none; notWorn reason text", () => {
-    expect(sensorStateLabel(0)).toBeNull();
-    expect(sensorStateLabel(1)).toBe("未装着");
-    expect(sensorStateLabel(2)).toBe("体動中");
-    expect(reasonText({ key: "notWorn", level: "caution", side: "high" })).toBe("ベルト未装着");
+    expect(sensorStateLabel(0, ja)).toBeNull();
+    expect(sensorStateLabel(1, ja)).toBe("未装着");
+    expect(sensorStateLabel(2, ja)).toBe("体動中");
+    expect(reasonText({ key: "notWorn", level: "caution", side: "high" }, ja)).toBe("ベルト未装着");
   });
 });
 

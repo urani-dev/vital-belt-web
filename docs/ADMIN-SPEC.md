@@ -3,7 +3,7 @@
 > Nguồn: `docs/VB-GUI ソース_20261006.ai` (trang 2 — PC アプリ · ứng dụng PC), `docs/20261009-134657.png` (bản giải thích các mục A–D và 1–2).
 > Ngày lập: 2026-10-09. Trạng thái: **Draft** — các mục ❓ chưa có trong docs, cần chốt.
 >
-> **Quy ước đọc:** text tiếng Nhật trong 「」 là **label hiển thị nguyên văn trên UI** (code dùng đúng chuỗi này). Phần *(nghiêng trong ngoặc)* đi kèm là nghĩa tiếng Việt, chỉ để đọc hiểu, không đưa lên UI.
+> **Quy ước đọc:** text tiếng Nhật trong 「」 là **label hiển thị nguyên văn trên UI** (bản tiếng Nhật dùng đúng chuỗi này). Phần *(nghiêng trong ngoặc)* đi kèm là nghĩa tiếng Việt, chỉ để đọc hiểu, không đưa lên UI.
 
 ---
 
@@ -15,7 +15,7 @@
   - **Mobile app (công nhân):** ❌ **NGOÀI PHẠM VI**, team khác làm (trang 1 file `.ai`).
   - **Web admin (quản lý):** ✅ **PHẠM VI CỦA REPO NÀY.**
 - **Thiết bị:** docs ghi 「PC／スマホ 管理者ビュー」 *(màn quản lý trên PC / điện thoại)*, nên web phải **responsive**.
-- **Ngôn ngữ UI:** tiếng Nhật (＊日本語).
+- **Ngôn ngữ UI:** tiếng Nhật (＊日本語, mặc định) và tiếng Anh, đổi bằng nút `EN | JP` trên header, trang đăng nhập và trang ngưỡng. Chữ gốc ở `src/i18n/ja.ts`, bản tiếng Anh ở `src/i18n/en.ts`. Tên người, công ty, bộ phận và công việc giữ tiếng Nhật ở cả hai bản, chờ khách hàng xác nhận.
 - **Chú thích pháp lý (bắt buộc hiển thị ở chân trang):** 「画面・数値・コメントは表示例です。各指数の算出方法はエビデンスを用いた独自の評価となります。」 *(Màn hình, số liệu và nhận xét chỉ là ví dụ minh họa. Cách tính các chỉ số là phương pháp đánh giá riêng dựa trên bằng chứng khoa học.)*
 
 ---
@@ -386,8 +386,8 @@ Mở bằng 「タップ後の詳細を表示」 *(bấm vào để hiện chi t
 | Entity | Trường chính |
 |---|---|
 | `Organization` | id, name *(tên công ty, vd 株式会社 D.O.N)*, department *(bộ phận, vd 製造 3 部)* |
-| `Operation` *(業務 · dự án/nghiệp vụ)* | id, name, centerLatLng, weather {tempC, humidityPct, condition} |
-| `Area` *(エリア · khu vực)* | id, code (エリア 1), name (屋外作業場), geometry (polygon) |
+| `Operation` *(業務 · dự án/nghiệp vụ)* | id, name, centerLatLng, centerLabel {ja, en?}, weather {tempC, humidityPct, condition (`sunny`/`cloudy`/`rainy`/`snowy`)} |
+| `Area` *(エリア · khu vực)* | id, no (1, web tự ghép thành 「エリア 1」 / "Area 1"), name {ja (屋外作業場), en?}, geometry (polygon) |
 | `Member` *(メンバー · thành viên)* | id, no (01), name, deviceId |
 | `Device` *(thiết bị đai)* | id, connected (bool), batteryPct |
 | `MemberStatus` (snapshot) | memberId, category (`priority`/`caution`/`normal`), overallScore, reason, detectedAt, posture (`standing`/`sitting`), pulseBpm, respRpm, bodyScore, mindScore, envRiskScore, metrics *(10 chỉ số ở F9)*, pulseComment, respComment |

@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import type { MemberRow } from "../hooks/useDashboard";
 import type { Area } from "../domain/types";
+import type { Dictionary } from "../i18n/ja";
 import { breaches, type MetricKey } from "../domain/thresholds";
 import { HEAT_STRESS_MAX, HEAT_STRESS_MIN, UNKNOWN_SCORE } from "../domain/classify";
 import {
@@ -13,6 +14,7 @@ import {
   relativeTime,
   scoreText,
 } from "../domain/labels";
+import { useT } from "../store/lang";
 import { useThresholds } from "../store/thresholds";
 import { DemoTag, MeterBar, Panel, PriorityTag, SensorTag, StatusBadge } from "./ui";
 import { CHART_COLOR, DailyChart, Overall24hChart, WaveChart, WeeklyChart } from "./charts";
@@ -51,8 +53,8 @@ function ScoreRing({ value, color }: { value: number; color: string }) {
 }
 
 interface MetricLine {
-  label: string;
-  note: string;
+  /** Khóa trong từ điển `detail.items`. */
+  key: keyof Dictionary["detail"]["items"];
   /** null hoặc 255 = không xác định. */
   value: number | null;
   /** Thang tối đa của thanh (mặc định 100). */
@@ -79,33 +81,34 @@ function waveWindow(samples: Array<number | null>, seconds: number): WavePoint[]
 
 /** F9 — からだ・こころ・環境. */
 function BodyMindEnvironment({ row }: { row: MemberRow }) {
+  const t = useT();
   const config = useThresholds((s) => s.config);
   const { vitals, scores } = row.member;
   const groups: Array<{ title: string; items: MetricLine[] }> = [
     {
-      title: "からだの状態",
+      title: t.detail.body,
       items: [
-        { label: "活動量", note: "動き・体動の量", value: scores.activityScore },
-        { label: "疲労度", note: "活動・からだの変化から評価", value: vitals.fatigue, ruleKey: "fatigue" },
+        { key: "activity", value: scores.activityScore },
+        { key: "fatigue", value: vitals.fatigue, ruleKey: "fatigue" },
       ],
     },
     {
-      title: "こころの状態",
+      title: t.detail.mind,
       items: [
-        { label: "集中度", note: "注意・集中のようす", value: vitals.concentration },
-        { label: "眠気度", note: "眠気・ぼんやりする傾向", value: vitals.drowsiness, ruleKey: "drowsiness" },
-        { label: "こころの余裕度", note: "落ち着き・いらだちの傾向", value: scores.mindMargin },
-        { label: "快適度", note: "気持ちと環境を合わせた指標", value: scores.comfortScore },
-        { label: "リラックス度", note: "落ち着き・休まりの傾向", value: vitals.relaxation },
-        { label: "ストレス度", note: "緊張・負荷の傾向", value: vitals.stress, ruleKey: "stress" },
+        { key: "concentration", value: vitals.concentration },
+        { key: "drowsiness", value: vitals.drowsiness, ruleKey: "drowsiness" },
+        { key: "mindMargin", value: scores.mindMargin },
+        { key: "comfort", value: scores.comfortScore },
+        { key: "relaxation", value: vitals.relaxation },
+        { key: "stress", value: vitals.stress, ruleKey: "stress" },
       ],
     },
     {
-      title: "環境リスク",
+      title: t.detail.environment,
       items: [
         // packet.vital.heatStress — thang 1–5 (spec §8), không đổi sang 0–100.
-        { label: "熱中危険度", note: "WBGT 等からみる暑さへの注意", value: heatStressValue(vitals.heatStress), max: HEAT_STRESS_MAX, unit: "/5", ruleKey: "heatRisk" },
-        { label: "不快度", note: "温湿度などと状態を合わせて表示", value: scores.discomfortScore },
+        { key: "heat", value: heatStressValue(vitals.heatStress), max: HEAT_STRESS_MAX, unit: "/5", ruleKey: "heatRisk" },
+        { key: "discomfort", value: scores.discomfortScore },
       ],
     },
   ];
@@ -124,11 +127,11 @@ function BodyMindEnvironment({ row }: { row: MemberRow }) {
               const alert = isAlert(item);
               const color = alert ? "var(--color-alert)" : "var(--color-metric)";
               return (
-                <li key={item.label} className="py-2">
+                <li key={item.key} className="py-2">
                   <div className="flex items-end justify-between gap-2">
                     <div>
-                      <p className="text-xs font-medium">{item.label}</p>
-                      <p className="text-[10px] text-muted">{item.note}</p>
+                      <p className="text-xs font-medium">{t.detail.items[item.key].label}</p>
+                      <p className="text-[10px] text-muted">{t.detail.items[item.key].note}</p>
                     </div>
                     <p className="text-base tabular-nums" style={{ color }}>
                       <b>{scoreText(item.value)}</b>
@@ -158,6 +161,7 @@ const BREATH_SECONDS = 18;
 
 /** F10 — 脈拍・呼吸. Sóng là Doppler thật của kênh; 日次/週次 vẫn là dữ liệu giả (chưa có lịch sử). */
 function PulseBreath({ row, now }: { row: MemberRow; now: number }) {
+  const t = useT();
   const { vitals, waves, id } = row.member;
   const history = useMemo(
     () => ({
@@ -171,12 +175,12 @@ function PulseBreath({ row, now }: { row: MemberRow; now: number }) {
   );
   const blocks = [
     {
-      icon: "❤", title: "脈拍", value: rateText(vitals.heartBeat), unit: "bpm", comment: pulseComment(vitals.heartRateLevel), ok: vitals.heartRateLevel >= 3,
+      icon: "❤", title: t.metric.heartBeat, value: rateText(vitals.heartBeat), unit: "bpm", comment: pulseComment(vitals.heartRateLevel, t), ok: vitals.heartRateLevel >= 3,
       color: CHART_COLOR.pulse, seconds: PULSE_SECONDS, wave: waveWindow(waves.heart, PULSE_SECONDS),
       daily: history.pulseDaily, weekly: history.pulseWeekly, range: PULSE_RANGE,
     },
     {
-      icon: "🫁", title: "呼吸", value: rateText(vitals.breath), unit: "rpm", comment: breathComment(vitals.respirationLevel), ok: vitals.respirationLevel >= 3,
+      icon: "🫁", title: t.metric.breath, value: rateText(vitals.breath), unit: "rpm", comment: breathComment(vitals.respirationLevel, t), ok: vitals.respirationLevel >= 3,
       color: CHART_COLOR.breath, seconds: BREATH_SECONDS, wave: waveWindow(waves.breath, BREATH_SECONDS),
       daily: history.breathDaily, weekly: history.breathWeekly, range: BREATH_RANGE,
     },
@@ -192,14 +196,14 @@ function PulseBreath({ row, now }: { row: MemberRow; now: number }) {
             </p>
             <p className={`text-[11px] font-bold ${b.ok ? "text-ink" : "text-priority"}`}>{b.comment}</p>
           </div>
-          <WaveChart data={b.wave} color={b.color} seconds={b.seconds} label={`${b.title}の波形`} />
+          <WaveChart data={b.wave} color={b.color} seconds={b.seconds} label={t.chart.wave(b.title)} />
           <div className="mt-1 grid grid-cols-2 gap-3">
             <div>
-              <p className="flex justify-between text-[10px] text-muted"><span>日次</span><span>{b.unit}</span></p>
+              <p className="flex justify-between text-[10px] text-muted"><span>{t.detail.daily}</span><span>{b.unit}</span></p>
               <DailyChart data={b.daily} color={b.color} unit={b.unit} yRange={b.range} />
             </div>
             <div>
-              <p className="flex justify-between text-[10px] text-muted"><span>週次</span><span>{b.unit}</span></p>
+              <p className="flex justify-between text-[10px] text-muted"><span>{t.detail.weekly}</span><span>{b.unit}</span></p>
               <WeeklyChart data={b.weekly} color={b.color} unit={b.unit} yRange={b.range} />
             </div>
           </div>
@@ -214,15 +218,16 @@ type Drill = "bme" | "pulse";
 
 /** F8 — Chi tiết thành viên + drill-down F9, F10. */
 export function MemberDetail({ row, areas, now }: { row: MemberRow; areas: Area[]; now: number }) {
+  const t = useT();
   const [open, setOpen] = useState<Record<Drill, boolean>>({ bme: false, pulse: false });
   const { member } = row;
   const area = areas.find((a) => a.id === (member.location.areaId ?? member.location.lastKnownAreaId));
   const reason = row.reasons[0];
   const ringColor = row.category === "priority" ? "var(--color-priority)" : row.category === "caution" ? "var(--color-caution)" : "var(--color-normal)";
   const groups = [
-    { label: "からだの状態", value: member.scores.bodyStatus, color: "var(--color-body)" },
-    { label: "こころの状態", value: member.scores.mindStatus, color: "var(--color-mind)" },
-    { label: "環境リスク", value: member.scores.environmentRisk, color: "var(--color-env)" },
+    { label: t.detail.body, value: member.scores.bodyStatus, color: "var(--color-body)" },
+    { label: t.detail.mind, value: member.scores.mindStatus, color: "var(--color-mind)" },
+    { label: t.detail.environment, value: member.scores.environmentRisk, color: "var(--color-env)" },
   ];
   const connected = !isFeedStale(member.vitalsUpdatedAt, now);
   const trend = useMemo(
@@ -255,23 +260,23 @@ export function MemberDetail({ row, areas, now }: { row: MemberRow; areas: Area[
             <span className="ml-2 text-[11px] text-muted">{area?.code}</span>
           </p>
         </div>
-        {/* 接続中 = đang nhận dữ liệu; 更新停止 = ngừng cập nhật. Pin chưa có trong dữ liệu nên không hiển thị. */}
+        {/* Pin chưa có trong dữ liệu nên không hiển thị. */}
         <span className={`text-[10px] whitespace-nowrap ${connected ? "text-muted" : "text-caution"}`}>
-          {connected ? "接続中" : `更新停止・${relativeTime(member.vitalsUpdatedAt, now)}`}
+          {connected ? t.detail.connected : t.header.stopped(relativeTime(member.vitalsUpdatedAt, now, t))}
         </span>
       </div>
 
       <div className="mt-3 flex items-center gap-3">
         <ScoreRing value={member.vitals.overall} color={ringColor} />
         <div>
-          <p className="text-sm font-bold">総合コンディション</p>
-          {reason && <p className="text-[11px] font-bold text-priority">{reasonText(reason)}</p>}
+          <p className="text-sm font-bold">{t.metric.overall}</p>
+          {reason && <p className="text-[11px] font-bold text-priority">{reasonText(reason, t)}</p>}
         </div>
       </div>
 
       <div className="mt-4">
-        <Panel id="breakdown" title="コンディション内訳" className="!p-0 !shadow-none">
-          <p className="flex justify-between text-[11px]"><b>24 時間の変化</b><span className="text-muted">現在</span></p>
+        <Panel id="breakdown" title={t.detail.breakdown} className="!p-0 !shadow-none">
+          <p className="flex justify-between text-[11px]"><b>{t.detail.change24h}</b><span className="text-muted">{t.detail.now}</span></p>
           <Overall24hChart data={trend} />
           <div className="mt-3 grid grid-cols-3 gap-3">
             {groups.map((g) => (
@@ -288,7 +293,7 @@ export function MemberDetail({ row, areas, now }: { row: MemberRow; areas: Area[
         </Panel>
       </div>
 
-      {drillButton("bme", "からだ・こころ・環境を見る", "からだ・こころ・環境を閉じる")}
+      {drillButton("bme", t.detail.bmeOpen, t.detail.bmeClose)}
       {open.bme && (
         <div className="mt-2 rounded-lg border border-line p-3">
           <BodyMindEnvironment row={row} />
@@ -297,20 +302,20 @@ export function MemberDetail({ row, areas, now }: { row: MemberRow; areas: Area[
 
       <div className="mt-4 grid grid-cols-3 gap-2 border-t border-line pt-3 text-xs">
         <div>
-          <p className="text-[10px] text-muted">❤ 脈拍</p>
+          <p className="text-[10px] text-muted">❤ {t.metric.heartBeat}</p>
           <p><b className="text-lg tabular-nums">{rateText(member.vitals.heartBeat)}</b> <span className="text-[10px] text-muted">bpm</span></p>
         </div>
         <div className="border-l border-line pl-2">
-          <p className="text-[10px] text-muted">呼吸</p>
+          <p className="text-[10px] text-muted">{t.metric.breath}</p>
           <p><b className="text-lg tabular-nums">{rateText(member.vitals.breath)}</b> <span className="text-[10px] text-muted">rpm</span></p>
         </div>
         <div className="border-l border-line pl-2">
-          <p className="text-[10px] text-muted">姿勢</p>
-          <p className="mt-1 font-bold">{postureLabel(member.vitals.posture)}</p>
+          <p className="text-[10px] text-muted">{t.members.posture}</p>
+          <p className="mt-1 font-bold">{postureLabel(member.vitals.posture, t)}</p>
         </div>
       </div>
 
-      {drillButton("pulse", "脈拍・呼吸を見る", "脈拍・呼吸を閉じる")}
+      {drillButton("pulse", t.detail.pulseOpen, t.detail.pulseClose)}
       {open.pulse && (
         <div className="mt-2 rounded-lg border border-line p-3">
           <PulseBreath row={row} now={now} />

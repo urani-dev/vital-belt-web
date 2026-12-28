@@ -55,19 +55,37 @@ export interface DisplayScores {
   discomfortScore: number | null;
 }
 
+/** Tên nhập theo từng ngôn ngữ. Tiếng Nhật bắt buộc; thiếu tiếng Anh thì hiển thị tiếng Nhật. */
+export interface LocalizedText {
+  ja: string;
+  en?: string;
+}
+
+/** Khu vực như lưu trong dữ liệu gốc: số thứ tự + tên theo ngôn ngữ. */
+export interface AreaMaster {
+  id: string;
+  /** Web tự ghép thành mã hiển thị 「エリア 1」 / "Area 1". */
+  no: number;
+  name: LocalizedText;
+}
+
+/** Khu vực đã chuyển sang ngôn ngữ đang chọn, dùng để hiển thị. */
 export interface Area {
   id: string;
   code: string;
   name: string;
 }
 
+/** Mã thời tiết; chữ hiển thị nằm trong từ điển `weather`. */
+export type WeatherCondition = "sunny" | "cloudy" | "rainy" | "snowy";
+
 export interface Operation {
   organization: string;
   department: string;
   name: string;
   center: [number, number];
-  centerLabel: string;
-  weather: { temperature: number; humidity: number; condition: string };
+  centerLabel: LocalizedText;
+  weather: { temperature: number; humidity: number; condition: WeatherCondition };
 }
 
 /** Nguồn vị trí: GPS trong packet UDP, hoặc GPS của điện thoại chạy app (`location.source`). */
@@ -117,7 +135,7 @@ export interface FeedStatus {
 export interface DashboardSnapshot {
   feed: FeedStatus;
   operation: Operation;
-  areas: Area[];
+  areas: AreaMaster[];
   members: Member[];
   /** epoch ms */
   updatedAt: number;

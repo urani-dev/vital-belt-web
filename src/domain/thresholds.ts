@@ -43,22 +43,21 @@ export interface ThresholdConfig {
 }
 
 export interface MetricMeta {
-  label: string;
   unit: string;
   min: number;
   max: number;
 }
 
 export const METRIC_META: Record<MetricKey, MetricMeta> = {
-  overall: { label: "総合コンディション", unit: "/100", min: 0, max: 100 },
-  heartBeat: { label: "脈拍", unit: "bpm", min: 20, max: 250 },
-  breath: { label: "呼吸", unit: "rpm", min: 0, max: 60 },
-  fatigue: { label: "疲労度", unit: "/100", min: 0, max: 100 },
-  drowsiness: { label: "眠気度", unit: "/100", min: 0, max: 100 },
-  stress: { label: "ストレス度", unit: "/100", min: 0, max: 100 },
-  envRisk: { label: "環境リスク", unit: "/100", min: 0, max: 100 },
+  overall: { unit: "/100", min: 0, max: 100 },
+  heartBeat: { unit: "bpm", min: 20, max: 250 },
+  breath: { unit: "rpm", min: 0, max: 60 },
+  fatigue: { unit: "/100", min: 0, max: 100 },
+  drowsiness: { unit: "/100", min: 0, max: 100 },
+  stress: { unit: "/100", min: 0, max: 100 },
+  envRisk: { unit: "/100", min: 0, max: 100 },
   // packet.vital.heatStress — thang 1–5 (firestore-web-spec §8), không phải 0–100.
-  heatRisk: { label: "熱中危険度", unit: "/5", min: 1, max: 5 },
+  heatRisk: { unit: "/5", min: 1, max: 5 },
 };
 
 export const DEFAULT_THRESHOLDS: ThresholdConfig = {
@@ -91,7 +90,12 @@ export function breaches(rule: MetricRule, bound: Bound, value: number): boolean
   return false;
 }
 
-export type ValidationErrors = Partial<Record<string, string>>;
+/** Lỗi nhập ngưỡng — câu hiển thị nằm trong từ điển `settings.errors`. */
+export type ThresholdError =
+  | { kind: "range"; min: number; max: number }
+  | { kind: "stricter" | "upperAboveLower" | "positive" | "longerThanStale" | "longerThanCaution" };
+
+export type ValidationErrors = Partial<Record<string, ThresholdError>>;
 
 /** Trả về map lỗi theo field; rỗng = hợp lệ. */
 export function validateThresholds(config: ThresholdConfig): ValidationErrors {
@@ -107,18 +111,18 @@ export function validateThresholds(config: ThresholdConfig): ValidationErrors {
     for (const [field, value] of fields) {
       if (value === undefined) continue;
       if (!Number.isFinite(value) || value < meta.min || value > meta.max) {
-        errors[field] = `${meta.min}〜${meta.max} の範囲で入力してください`;
+        errors[field] = { kind: "range", min: meta.min, max: meta.max };
       }
     }
     const { caution, priority } = rule;
     if (caution.high !== undefined && priority.high !== undefined && !(priority.high > caution.high)) {
-      errors[`${rule.key}.priority.high`] = "優先確認は要確認より厳しい値にしてください";
+      errors[`${rule.key}.priority.high`] = { kind: "stricter" };
     }
     if (caution.low !== undefined && priority.low !== undefined && !(priority.low < caution.low)) {
-      errors[`${rule.key}.priority.low`] = "優先確認は要確認より厳しい値にしてください";
+      errors[`${rule.key}.priority.low`] = { kind: "stricter" };
     }
     if (caution.low !== undefined && caution.high !== undefined && !(caution.low < caution.high)) {
-      errors[`${rule.key}.caution.high`] = "上限は下限より大きい値にしてください";
+      errors[`${rule.key}.caution.high`] = { kind: "upperAboveLower" };
     }
   }
   const positive: Array<[keyof ThresholdConfig, number]> = [
@@ -129,13 +133,13 @@ export function validateThresholds(config: ThresholdConfig): ValidationErrors {
     ["signalLostPrioritySec", config.signalLostPrioritySec],
   ];
   for (const [field, value] of positive) {
-    if (!Number.isFinite(value) || value <= 0) errors[field] = "0 より大きい値を入力してください";
+    if (!Number.isFinite(value) || value <= 0) errors[field] = { kind: "positive" };
   }
   if (!errors.locationUnknownMin && !(config.locationUnknownMin > config.locationStaleMin)) {
-    errors.locationUnknownMin = "「位置が古い」より長い時間にしてください";
+    errors.locationUnknownMin = { kind: "longerThanStale" };
   }
   if (!errors.signalLostPrioritySec && !(config.signalLostPrioritySec > config.signalLostCautionSec)) {
-    errors.signalLostPrioritySec = "要確認より長い時間にしてください";
+    errors.signalLostPrioritySec = { kind: "longerThanCaution" };
   }
   return errors;
 }

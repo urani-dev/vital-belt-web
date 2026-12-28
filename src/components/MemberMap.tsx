@@ -2,7 +2,9 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import L from "leaflet";
 import type { MemberRow } from "../hooks/useDashboard";
 import type { Area, Operation } from "../domain/types";
-import { CATEGORY_LABEL, gpsText, relativeTime } from "../domain/labels";
+import { gpsText, relativeTime } from "../domain/labels";
+import { localize } from "../i18n/localize";
+import { useLang, useT } from "../store/lang";
 import { useUi } from "../store/ui";
 import { CATEGORY_HEX, Dot, Panel } from "./ui";
 import { RELOCATE_DISTANCE_M } from "../data/demoRoster";
@@ -47,6 +49,7 @@ interface LeafletMapProps {
  * Production dự kiến thay bằng Google Maps JavaScript API — xem docs/PRODUCTION-CONFIRM.md mục 1.1.
  */
 function LeafletMap({ rows, fallbackCenter, anchor, selectedId, onSelect, expanded, now }: LeafletMapProps) {
+  const t = useT();
   const containerRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<L.Map | null>(null);
   const layerRef = useRef<L.LayerGroup | null>(null);
@@ -107,7 +110,7 @@ function LeafletMap({ rows, fallbackCenter, anchor, selectedId, onSelect, expand
       if (location.lat === null || location.lng === null) continue;
       const position: L.LatLngTuple = [location.lat, location.lng];
       const isSelected = row.member.id === selectedId;
-      const ageLabel = row.locationState === "fresh" ? null : relativeTime(location.updatedAt, now);
+      const ageLabel = row.locationState === "fresh" ? null : relativeTime(location.updatedAt, now, t);
       L.marker(position, {
         icon: pinIcon(row, isSelected, ageLabel),
         title: row.member.name,
@@ -116,7 +119,7 @@ function LeafletMap({ rows, fallbackCenter, anchor, selectedId, onSelect, expand
         .on("click", () => onSelect(row.member.id))
         .addTo(layer);
     }
-  }, [rows, selectedId, now, onSelect]);
+  }, [rows, selectedId, now, onSelect, t]);
 
   // Leaflet cần tính lại kích thước khi đổi chế độ phóng to.
   useEffect(() => {
@@ -135,6 +138,8 @@ interface Props {
 
 /** F3 — メンバーの位置. */
 export function MemberMap({ rows, operation, areas, now }: Props) {
+  const t = useT();
+  const lang = useLang((s) => s.lang);
   const selectedId = useUi((s) => s.selectedMemberId);
   const select = useUi((s) => s.selectMember);
   const [expanded, setExpanded] = useState(false);
@@ -153,20 +158,20 @@ export function MemberMap({ rows, operation, areas, now }: Props) {
   return (
     <Panel
       id="map"
-      title="メンバーの位置"
-      subtitle={operation.centerLabel}
+      title={t.map.title}
+      subtitle={localize(operation.centerLabel, lang)}
       action={
         <button
           type="button"
           onClick={() => setExpanded((v) => !v)}
           className="rounded-md border border-line px-2 py-1 text-[11px] hover:bg-subtle"
         >
-          {expanded ? "縮小" : "拡大"}
+          {expanded ? t.map.shrink : t.map.expand}
         </button>
       }
     >
       <div className={`relative overflow-hidden rounded-lg ${expanded ? "h-[560px]" : "h-[300px]"}`}>
-        <span className="absolute top-2 left-2 z-[500] rounded bg-white/90 px-1.5 py-0.5 text-[10px] text-muted">GPS 位置</span>
+        <span className="absolute top-2 left-2 z-[500] rounded bg-white/90 px-1.5 py-0.5 text-[10px] text-muted">{t.map.gps}</span>
         <LeafletMap
           rows={rows}
           fallbackCenter={operation.center}
@@ -178,23 +183,23 @@ export function MemberMap({ rows, operation, areas, now }: Props) {
         />
       </div>
       <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-muted">
-        <span className="flex items-center gap-1"><Dot category="priority" />{CATEGORY_LABEL.priority} {counts.priority}</span>
-        <span className="flex items-center gap-1"><Dot category="caution" />{CATEGORY_LABEL.caution} {counts.caution}</span>
-        <span className="flex items-center gap-1"><Dot category="normal" />{CATEGORY_LABEL.normal} {counts.normal}</span>
-        <span>┄ 破線：最終位置</span>
+        <span className="flex items-center gap-1"><Dot category="priority" />{t.category.priority} {counts.priority}</span>
+        <span className="flex items-center gap-1"><Dot category="caution" />{t.category.caution} {counts.caution}</span>
+        <span className="flex items-center gap-1"><Dot category="normal" />{t.category.normal} {counts.normal}</span>
+        <span>{t.map.legend}</span>
       </div>
       {selected && (
         <p className="mt-2 border-t border-line pt-2 text-xs">
           <span className="mr-2 text-muted">{selected.member.no}</span>
           <b>{selected.member.name}</b>
           <span className={selected.category === "priority" ? "text-priority" : "text-muted"}>
-            ・{CATEGORY_LABEL[selected.category]}
+            {t.app.separator}{t.category[selected.category]}
           </span>
           <span className="ml-2 text-muted">
             {selected.locationState === "unknown"
-              ? `現在地不明・最終確認 ${areaName(selected.member.location.lastKnownAreaId)?.code ?? ""}`
+              ? t.location.unknown(areaName(selected.member.location.lastKnownAreaId)?.code ?? "")
               : areaName(selected.member.location.areaId)?.code}
-            ・{gpsText(selected.member.location, now)}
+            {t.app.separator}{gpsText(selected.member.location, now, t)}
           </span>
         </p>
       )}
